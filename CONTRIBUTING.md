@@ -12,6 +12,7 @@ target\fast\smooth.exe --try                   beside your taskbar, no keys take
 ```
 
 Please use `--try` while working. If you do hide the taskbar and something goes wrong, `smooth --restore` brings it back.
+`smooth --doctor` prints the Windows build and which features that PC can use.
 
 ## Before you send a change
 

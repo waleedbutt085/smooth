@@ -2,6 +2,7 @@
 mod acts;
 mod app;
 mod clips;
+mod doctor;
 mod drop;
 mod guard;
 mod icons;
@@ -32,6 +33,8 @@ const HELP: &str = "smooth [option]
   --try         start beside the Windows taskbar: nothing is hidden, no keys are taken
   --quit        end the running copy
   --restore     bring the Windows taskbar back
+  --doctor      show this Windows build and which features Smooth can use
+  --compat      the same as --doctor
   --install     copy to your programs, with a shortcut
   --uninstall   remove that copy
   --version";
@@ -43,7 +46,7 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let arg = |i: usize| args.get(i).map_or("", |s| s.as_str());
     let first = arg(0);
-    if matches!(first, "--render" | "--help" | "-h" | "/?" | "--version") {
+    if matches!(first, "--render" | "--help" | "-h" | "/?" | "--version" | "--doctor" | "--compat") {
         // A program without a console can still write to the one it was started from.
         let _ = unsafe { AttachConsole(ATTACH_PARENT_PROCESS) };
     }
@@ -67,7 +70,8 @@ fn main() {
         "--watch" => guard::watch(arg(1).parse().unwrap_or(0)),
         taskbar::PLACE => taskbar::place(&args[1..]),
         "--handover" => update::hand_over(arg(1).parse().unwrap_or(0), arg(2), &args[3.min(args.len())..]),
-        "--restore" => taskbar::restore(),
+        "--restore" => taskbar::restore_cli(),
+        "--doctor" | "--compat" => doctor::run(),
         "--quit" => {
             // Come back only when it is gone, so that whatever follows can start a new one.
             if let Some(pid) = win::call(win::Call::Quit) {

@@ -202,11 +202,25 @@ fn rows(l: &mut List, p: Page) {
         Page::Look => {
             l.section(tr("Glass"));
             l.pick(tr("Theme"), "", picks!(cfg.look.theme, look.theme; tr("Dark") => Theme::Dark, tr("Light") => Theme::Light, tr("Like Windows") => Theme::Auto));
+            let live = smooth_platform::util::win11();
+            let preset = smooth_core::compat::Preset::of(cfg.look.glass, cfg.look.tint, live);
+            l.pick(
+                tr("Preset"),
+                tr("Sheer, frosted or solid glass"),
+                &[
+                    (tr("Sheer"), preset == Some(smooth_core::compat::Preset::Clear), Rc::new(move |c: &mut Config| apply_preset(c, smooth_core::compat::Preset::Clear, live))),
+                    (tr("Frosted"), preset == Some(smooth_core::compat::Preset::Frosted), Rc::new(move |c: &mut Config| apply_preset(c, smooth_core::compat::Preset::Frosted, live))),
+                    (tr("Solid"), preset == Some(smooth_core::compat::Preset::Solid), Rc::new(move |c: &mut Config| apply_preset(c, smooth_core::compat::Preset::Solid, live))),
+                ],
+            );
             l.pick(
                 tr("Background"),
                 tr("Live blurs what is behind; wallpaper costs less"),
                 picks!(cfg.look.glass, look.glass; tr("Live") => Glass::Live, tr("Wallpaper") => Glass::Wallpaper, tr("Solid") => Glass::Solid),
             );
+            if !live {
+                l.note(tr("Live blur needs Windows 11. On this PC, Live uses the wallpaper."));
+            }
             if let Some(q) = l.row(tr("Tint"), tr("How strongly the glass is coloured"), 230.0) {
                 let r = rect(q.right() - 220.0, q.cy() - 15.0, 220.0, 30.0);
                 l.ui.slider(r, (cfg.look.tint - 0.3) / 0.65, None, tr("Tint"), Slide::Tint);
@@ -438,6 +452,7 @@ fn rows(l: &mut List, p: Page) {
             }
             l.toggle(tr("Look for new versions"), tr("Asks GitHub a few times a day; nothing is installed by itself"), cfg.general.updates, |c| c.general.updates ^= true);
             l.note(tr("Free software under the GPL 3.0 licence. An independent project, not connected with Microsoft."));
+            l.note(tr("Runs on Windows 10 22H2 and Windows 11, x64. Live blur is Windows 11; Windows 10 uses wallpaper glass."));
             l.button(tr("Quit"), tr("The Windows taskbar comes back at once"), tr("Quit"), Act::Quit);
         }
     }
@@ -445,6 +460,11 @@ fn rows(l: &mut List, p: Page) {
 
 /// Limits from anywhere, in the format of `usage::own`.
 const EXAMPLE: &str = r#"{"name": "Budget", "windows": [{"label": "Tokens", "used": 40, "of": 200, "resets_at": "2027-02-01", "minutes": 43200}]}"#;
+
+fn apply_preset(c: &mut Config, p: smooth_core::compat::Preset, live: bool) {
+    c.look.glass = p.glass(live);
+    c.look.tint = p.tint();
+}
 
 fn accent(l: &mut List) {
     let st = l.ui.st;
