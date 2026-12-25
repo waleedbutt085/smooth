@@ -100,9 +100,63 @@ pub fn reg_text(root: HKEY, path: &str, name: &str) -> Option<String> {
     let b = reg_bytes(root, path, name)?;
     Some(text(&b.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes(*c)).collect::<Vec<_>>()))
 }
+/// What this copy of Windows is. ProductName in the registry still says "Windows 10" on
+/// Windows 11, so the build number is the one that counts.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Os {
+    pub build: u32,
+    pub ubr: u32,
+    pub display: String,
+    pub product: String,
+}
+impl Os {
+    pub fn win11(&self) -> bool {
+        smooth_core::compat::win11(self.build)
+    }
+    pub fn live_glass(&self) -> bool {
+        smooth_core::compat::live_glass(self.build)
+    }
+    pub fn supported(&self) -> bool {
+        smooth_core::compat::supported(self.build)
+    }
+    pub fn label(&self) -> String {
+        // Windows 11 still stores ProductName as "Windows 10 …".
+        let name = if self.product.is_empty() {
+            smooth_core::compat::name(self.build).to_string()
+        } else if self.win11() {
+            self.product.replace("Windows 10", "Windows 11")
+        } else {
+            self.product.clone()
+        };
+        let ver = if self.display.is_empty() { String::new() } else { format!(" {}", self.display) };
+        if self.ubr == 0 {
+            format!("{name}{ver} (build {})", self.build)
+        } else {
+            format!("{name}{ver} (build {}.{})", self.build, self.ubr)
+        }
+    }
+}
+
+pub fn os() -> Os {
+    const KEY: &str = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
+    let build = reg_text(HKEY_LOCAL_MACHINE, KEY, "CurrentBuildNumber").and_then(|s| s.parse().ok()).unwrap_or(0);
+    Os {
+        build,
+        ubr: reg_u32(HKEY_LOCAL_MACHINE, KEY, "UBR").unwrap_or(0),
+        display: reg_text(HKEY_LOCAL_MACHINE, KEY, "DisplayVersion").or_else(|| reg_text(HKEY_LOCAL_MACHINE, KEY, "ReleaseId")).unwrap_or_default(),
+        product: reg_text(HKEY_LOCAL_MACHINE, KEY, "ProductName").unwrap_or_default(),
+    }
+}
+
 /// Live host backdrop blur requires Windows 11 (build 22000+).
 pub fn win11() -> bool {
-    reg_text(HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion", "CurrentBuildNumber").and_then(|s| s.parse::<u32>().ok()).is_some_and(|b| b >= 22000)
+    os().win11()
+}
+
+/// Whether a file of that name sits in the Windows fonts folder.
+pub fn font_file(name: &str) -> bool {
+    let root = std::env::var_os("SystemRoot").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(r"C:\Windows"));
+    root.join("Fonts").join(name).is_file()
 }
 pub fn reg_set_text(root: HKEY, path: &str, name: &str, value: &str) -> Result<()> {
     let v: Vec<u16> = value.encode_utf16().chain([0]).collect();

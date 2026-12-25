@@ -38,6 +38,8 @@ jobs:
       - run: rustup update stable --no-self-update && rustup default stable
       - run: cargo build --release --locked -p smooth-shell
       - run: target\release\smooth.exe --version
+      - run: target\release\smooth.exe --help
+      - run: target\release\smooth.exe --doctor
       - uses: actions/upload-artifact@v4
         with:
           name: smooth-x64

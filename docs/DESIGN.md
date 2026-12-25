@@ -46,6 +46,10 @@ changes, because none of them has a size of its own.
 Three backdrops: *live* (blurred windows behind, from the host backdrop brush), *wallpaper* (a blurred picture painted once, the
 cheapest that still looks like glass) and *solid* (also used when Windows is told to show no transparency).
 
+Live blur and `DWMWA_USE_HOSTBACKDROPBRUSH` need Windows 11 (build 22000). On Windows 10 the same *Live* setting draws wallpaper
+glass. The typeface is Segoe UI Variable where it is installed, otherwise Segoe UI. Icons come from Segoe Fluent Icons, or from
+Segoe MDL2 Assets; RAM and Hide, which that older font lacks, are drawn with Component and Remove.
+
 The live backdrop shows what is behind the *window*, never the glass below in the same window. So a menu, which opens over panels, has a second
 blur between backdrop and tint that takes care of those (`Glass::over`).
 
@@ -269,6 +273,8 @@ Every file is written next to the old one and then swapped in, so a power cut le
 ## Trying things
 
 - `smooth --try` starts beside the taskbar and takes no keys.
+- `smooth --doctor` (also `--compat`) prints the Windows build, whether live glass is available, and whether the taskbar is hidden.
+- `smooth --restore` brings the Windows taskbar back, including when Smooth left no note.
 - `smooth --render <view> out.png [light] [pl] [scale=1.5] [wall=picture.jpg]` paints one view with made-up data and no window: `bar`, `home`,
   `month`, `notes`, `start`, `search`, `clips`, `clips-pictures`, `shot`, `quick`, `wifi`, `sound`, `weather`, `switcher`, `settings-look`, `widget-ai`, `pill-timer`, `update`, `updating`…
 - `smooth --render layers <folder> <view>…` takes views apart: the content without the glass, icons on their own, and `layers.json` with where it all goes.

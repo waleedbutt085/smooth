@@ -134,6 +134,23 @@ pub fn give_back(time: Duration) {
         finish(time);
     }
 }
+/// `--restore`: put the taskbar back, and if Smooth left no note, still show Explorer's bars
+/// that are hidden. Safe to call when nothing of ours is running.
+pub fn restore_cli() {
+    let had = hidden();
+    restore();
+    if !had {
+        for h in explorer_bars() {
+            unsafe {
+                if !IsWindowVisible(h).as_bool() {
+                    let _ = ShowWindowAsync(h, SW_SHOWNA);
+                }
+            }
+        }
+    }
+    settle();
+}
+
 /// Put everything back. Safe to call at any time, from any process, but it waits for Explorer.
 pub fn restore() {
     let Ok(t) = std::fs::read_to_string(note()) else { return };

@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/images/banner.webp" width="100%" alt="The bar over three wallpapers: its glass takes their colours while the pill shows music, a message and the volume"></p>
 <h1 align="center">Smooth</h1>
-<p align="center">A shell for Windows 11: a floating bar of glass islands, and one pill that grows into whatever you need.</p>
+<p align="center">A shell for Windows 10 and Windows 11: a floating bar of glass islands, and one pill that grows into whatever you need.</p>
 
 ![Dark theme: quick settings, home panel and Start above the bar](docs/images/dark.jpg)
 
@@ -9,6 +9,10 @@ written in Rust, drawn by the compositor that Windows itself uses. No browser en
 
 > **State: 0.4, early.** It runs, and it is careful with your taskbar, but it has been used on very few computers so
 > far. `smooth --try` starts it next to the normal taskbar and changes nothing.
+
+This repository is a fork of [fursonek/smooth](https://github.com/fursonek/smooth). The original program, design and
+GPL-3.0 licence are the work of fursonek and the Smooth contributors. This fork keeps that credit, and adds Windows 10
+support plus a few smaller tools of its own.
 
 ## What it does
 
@@ -84,7 +88,10 @@ Replacing a part of the system is only acceptable if it can never leave you with
 - A second, tiny process waits for the first. When Smooth quits, crashes or is killed, even together with its process tree, that one
   puts the taskbar back. After a crash it also starts Smooth again, unless it had been running for less than a minute.
 - No system file is touched, nothing is injected into other programs, no administrator rights are needed.
-- If all else fails: `smooth --restore`.
+- If all else fails: `smooth --restore`. That also shows a hidden Explorer taskbar when Smooth left no note.
+
+On Windows 10, try it first with `--try`. If anything looks stuck, `smooth --restore` and then, if needed, restart Explorer
+from Task Manager.
 
 ## Getting it
 
@@ -94,6 +101,8 @@ Download `smooth.exe` from the [latest release](https://github.com/fursonek/smoo
 smooth.exe --try        beside the Windows taskbar, no keys taken
 smooth.exe              the real thing
 smooth.exe --install    copies it to your programs, with a shortcut
+smooth.exe --doctor     this Windows build, and which features Smooth can use
+smooth.exe --restore    bring the Windows taskbar back
 ```
 
 The file is not signed, so Windows may warn about it the first time. To build it yourself, get [Rust](https://rustup.rs) and the
@@ -102,7 +111,12 @@ Visual Studio C++ build tools, and run `cargo build --release`; the program is t
 `--quit` ends it, and `--uninstall` (or *Installed apps* in Windows) removes it. Settings, to-dos and the rest live in
 `%LOCALAPPDATA%\Smooth`; `config.toml` can be edited by hand.
 
-Needs Windows 11 on x64. So far it has run on one build of Windows, 26300.
+Needs Windows 10 22H2 (build 19045) or Windows 11, on x64. Older Windows 10 builds from 1809 up may run; `--doctor` says
+what this PC can do. Live blur of the windows behind the bar is a Windows 11 feature. On Windows 10 the glass is the
+wallpaper, blurred once, and the typeface and icons are the ones that ship with Windows 10.
+
+The original project has so far been run on Windows 11 build 26300. Windows 10 22H2 still needs a real-machine check:
+`--try`, then a normal start, then `--restore`.
 
 **Updates** come from inside. When there is a new version, the pill says so; a click shows what is new, and *Update now* brings
 it. Smooth is back within a second or two, with a running timer still running. If the new version does not start, the old one takes its place
@@ -167,6 +181,8 @@ may be left out. For several accounts, give a list of these, or `{"accounts": [.
 - Some parts have only been tested with made-up data, because the computer they were written on does not have the hardware:
   battery, laptop brightness, joining a Wi-Fi network.
 - Not tried at all: touch screens, input method editors, games in exclusive full screen, ARM64.
+- Windows 10 has no live host-backdrop blur, so *Live* glass uses the wallpaper. Two icon glyphs that only Segoe Fluent
+  Icons has (RAM, Hide) are drawn with the nearest Segoe MDL2 Assets glyphs.
 
 ## The code
 
@@ -181,6 +197,14 @@ may be left out. For several accounts, give a list of these, or `{"accounts": [.
 
 [docs/DESIGN.md](docs/DESIGN.md) explains how it works and why. [CONTRIBUTING.md](CONTRIBUTING.md) says how to change it.
 The film and the banner above are code too: see [`film`](film).
+
+## This fork
+
+Besides the Windows 10 port:
+
+- `smooth --doctor` / `--compat` prints the OS build and a feature list (live glass, fonts, compositor, taskbar).
+- *Settings → Appearance* has glass presets: sheer, frosted and solid.
+- `--restore` is stricter about putting a hidden taskbar back.
 
 ## Licence
 

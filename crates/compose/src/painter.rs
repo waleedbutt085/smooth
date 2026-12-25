@@ -57,22 +57,54 @@ impl Shared {
             let dwrite: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
             let tabular = dwrite.CreateTypography()?;
             tabular.AddFontFeature(DWRITE_FONT_FEATURE { nameTag: DWRITE_FONT_FEATURE_TAG_TABULAR_FIGURES, parameter: 1 })?;
-            Ok(Self {
+            let shared = Self {
                 dwrite,
                 tabular,
                 widths: Default::default(),
                 formats: Default::default(),
-                family: RefCell::new(("Segoe UI Variable Text".into(), "Segoe UI Variable Display".into())),
+                family: RefCell::new(("Segoe UI".into(), "Segoe UI".into())),
                 round: factory.cast::<ID2D1Factory>()?.CreateStrokeStyle(&cap, None)?,
-            })
+            };
+            shared.set_family("");
+            Ok(shared)
         }
     }
-    /// Empty name: the system's own typeface.
+    /// Empty name: the system's own typeface. Windows 11 has Segoe UI Variable; Windows 10 has Segoe UI.
     pub fn set_family(&self, name: &str) {
         let sys = name.is_empty() || !self.has_family(name);
-        *self.family.borrow_mut() = if sys { ("Segoe UI Variable Text".into(), "Segoe UI Variable Display".into()) } else { (name.into(), name.into()) };
+        *self.family.borrow_mut() = if sys { self.system_family() } else { (name.into(), name.into()) };
         self.formats.borrow_mut().clear();
         self.widths.borrow_mut().clear();
+    }
+    fn system_family(&self) -> (HSTRING, HSTRING) {
+        if self.has_family("Segoe UI Variable Text") {
+            ("Segoe UI Variable Text".into(), "Segoe UI Variable Display".into())
+        } else {
+            ("Segoe UI".into(), "Segoe UI".into())
+        }
+    }
+    /// The icon font this PC actually has.
+    pub fn icon_family(&self) -> &'static str {
+        if self.has_family(ICONS) {
+            ICONS
+        } else {
+            ICONS_FALLBACK
+        }
+    }
+    /// Segoe Fluent Icons has two glyphs that Segoe MDL2 Assets on Windows 10 does not.
+    pub fn icon_glyph(&self, glyph: char) -> char {
+        if self.has_family(ICONS) {
+            return glyph;
+        }
+        match glyph {
+            '\u{EEA0}' => '\u{E950}', // RAM → Component
+            '\u{ED1A}' => '\u{E738}', // Hide → Remove
+            other => other,
+        }
+    }
+    /// The typeface used for ordinary text.
+    pub fn text_family(&self) -> String {
+        self.family.borrow().0.to_string()
     }
     pub fn has_family(&self, name: &str) -> bool {
         unsafe {
@@ -363,7 +395,7 @@ impl<'a> Painter<'a> {
             let Ok(f) = self.gfx.shared.format(size, 400, Align::Center, false, true) else { return };
             let mut buf = [0u16; 2];
             let grow = a.inset(-size, -size);
-            self.dc.DrawText(glyph.encode_utf16(&mut buf), &f, &r(grow), &b, D2D1_DRAW_TEXT_OPTIONS_NONE, DWRITE_MEASURING_MODE_NATURAL);
+            self.dc.DrawText(self.gfx.shared.icon_glyph(glyph).encode_utf16(&mut buf), &f, &r(grow), &b, D2D1_DRAW_TEXT_OPTIONS_NONE, DWRITE_MEASURING_MODE_NATURAL);
         }
     }
     fn upload(&self, b: &Bitmap) -> Option<ID2D1Bitmap1> {

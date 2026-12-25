@@ -3,6 +3,19 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.4.2
+
+### New
+
+- Windows 10 22H2 (build 19045) is supported, next to Windows 11. Live blur stays on Windows 11; on Windows 10 the glass is the wallpaper, blurred once.
+- `smooth --doctor` (or `--compat`) prints the Windows build and which features this PC can use.
+- Appearance has glass presets: sheer, frosted and solid.
+
+### Better
+
+- `smooth --restore` also shows a hidden Windows taskbar when Smooth left no note of its own.
+- On Windows 10 the typeface is Segoe UI, the icons come from Segoe MDL2 Assets, and the two Fluent glyphs that font lacks are drawn with the nearest older ones.
+
 ## 0.4.1
 
 ### Fixed
